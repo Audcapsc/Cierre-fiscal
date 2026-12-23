@@ -285,7 +285,8 @@ function pintarLote() {
   const av = []; const signos = new Set(lote.filter(x => x.kind === 'balanza' || x.kind === 'balanzas').map(x => x.signo));
   if (signos.size > 1) av.push('Mezclaste balanzas XML con balanzas de Excel con saldos deudor/acreedor; usa un solo tipo.');
   if (lote.some(x => x.kind === 'balanza' && !x.mes)) av.push('Indica el mes de las balanzas marcadas en rojo.');
-  const meses = Object.keys(bal).map(Number); if (meses.length && meses.length < 12) av.push('Faltan balanzas de: ' + [...Array(12).keys()].map(k => k + 1).filter(m => !bal[m]).map(m => MESES[m - 1]).join(', ') + '.');
+  const meses = Object.keys(bal).map(Number); const modoAnio = (document.querySelector('input[name=modo]:checked') || {}).value === 'anio';
+  if (modoAnio && meses.length && meses.length < 12) av.push('Modo año completo: se borrarán las balanzas del libro y solo quedarán ' + meses.length + ' mes(es). Faltan: ' + [...Array(12).keys()].map(k => k + 1).filter(m => !bal[m]).map(m => MESES[m - 1]).join(', ') + '. Si solo quieres agregar estos meses, elige "Mes por mes".');
   $('avisos').innerHTML = av.map(a => `<div class="msg w">${esc(a)}</div>`).join('');
   $('bCargar').disabled = !lote.some(x => ['catalogo', 'balanza', 'balanzas', 'nomina', 'acuse'].includes(x.kind)) || lote.some(x => x.kind === 'balanza' && !x.mes);
 }
@@ -295,6 +296,7 @@ const dz = $('drop');
 ['dragenter', 'dragover'].forEach(t => dz.addEventListener(t, e => { e.preventDefault(); dz.classList.add('on') }));
 ['dragleave', 'drop'].forEach(t => dz.addEventListener(t, e => { e.preventDefault(); dz.classList.remove('on') }));
 dz.addEventListener('drop', e => { const f = [...(e.dataTransfer?.files || [])]; if (f.length) agregar(f) });
+document.querySelectorAll('input[name=modo]').forEach(r => r.addEventListener('change', () => pintarLote()));
 $('bLimpiar').addEventListener('click', () => { lote = []; pintarLote(); setMsg('iMsg', '') });
 
 function consolidar() {
@@ -306,22 +308,23 @@ function consolidar() {
   }
   let cat = lote.find(x => x.kind === 'catalogo');
   let catRows = cat ? cat.rows : null;
-  if (!catRows && Object.keys(bal).length) {
+  const derivado = (() => {
     const vistos = new Map(); for (const m of Object.keys(bal).sort((a, b) => a - b)) for (const r of bal[m].rows) if (!vistos.has(r[0])) vistos.set(r[0], descBal[r[0]] || '');
-    catRows = [...vistos].map(([c, d]) => [c, d, '', '', '', '']);
-  }
+    return [...vistos].map(([c, d]) => [c, d, '', '', '', '']);
+  })();
   const desc = Object.fromEntries((catRows || []).map(r => [r[0], r[1]]));
   // Con catálogo tomado de balanzas de sistema: detectar cuentas de mayor (su código sin ceros finales es prefijo de otra cuenta)
   const mayores = new Set();
-  if (!cat && catRows) {
-    const dig = catRows.map(r => String(r[0]).replace(/\D/g, ''));
-    dig.forEach((d, i) => { const base = d.replace(/0+$/, ''); if (base && dig.some((o, j) => j !== i && o !== d && o.startsWith(base))) mayores.add(catRows[i][0]) });
+  if (!cat && derivado.length) {
+    const dig = derivado.map(r => String(r[0]).replace(/\D/g, ''));
+    dig.forEach((d, i) => { const base = d.replace(/0+$/, ''); if (base && dig.some((o, j) => j !== i && o !== d && o.startsWith(base))) mayores.add(derivado[i][0]) });
   }
   const filasBal = []; for (const m of Object.keys(bal).map(Number).sort((a, b) => a - b)) for (const r of bal[m].rows) filasBal.push([m, String(r[0]), desc[r[0]] || descBal[r[0]] || '', r[1], r[2], r[3], r[4]]);
   const nom = {}; lote.filter(x => x.kind === 'nomina').forEach(x => Object.assign(nom, x.meses));
   const decl = {}; lote.filter(x => x.kind === 'acuse').sort((a, b) => (a.fp || 0) - (b.fp || 0)).forEach(x => { decl[x.mes] = Object.assign(decl[x.mes] || {}, x.val); if (x.fp) decl[x.mes].FP = x.fp });
   const rfc = (lote.find(x => x.rfc) || {}).rfc || ''; const anio = (lote.find(x => x.anio) || {}).anio || 0;
-  return { catRows, catDeBalanza: !cat && !!catRows, mayores, filasBal, signo, nom, decl, rfc, anio };
+  const mesesNuevos = new Set(Object.keys(bal).map(Number));
+  return { catRows, derivado, catDeBalanza: !cat && !!catRows, mayores, filasBal, mesesNuevos, signo, nom, decl, rfc, anio };
 }
 $('bCargar').addEventListener('click', async () => {
   $('bCargar').disabled = true; setMsg('iMsg', 'Cargando al libro…');
@@ -330,8 +333,23 @@ $('bCargar').addEventListener('click', async () => {
     const d = consolidar(); const conservar = $('cConserva').checked; const res = [];
     await Excel.run(async ctx => {
       const wb = ctx.workbook;
+      const C = wb.worksheets.getItem('Catalogo'); const prev = C.getRange(`B${T.cat.r0}:P${T.cat.r1}`); prev.load('values');
+      const Bx = wb.worksheets.getItem('Balanzas').getRange(`B${T.bal.r0}:H${T.bal.r1}`); Bx.load('values');
+      const P9 = wb.worksheets.getItem('Parametros').getRange('C9'); P9.load('values'); await ctx.sync();
+      const modo = (document.querySelector('input[name=modo]:checked') || {}).value || 'mes';
+      const catPrev = prev.values.filter(r => r[0] !== '' && r[0] !== null);
+      if (!d.catRows && d.derivado.length) {
+        if (!catPrev.length) { d.catRows = d.derivado; d.catDeBalanza = true }
+        else {
+          const ya = new Set(catPrev.map(r => String(r[0]))); const nuevas = d.derivado.filter(r => !ya.has(String(r[0])));
+          if (nuevas.length) {
+            const r0 = T.cat.r0 + catPrev.length; await escribirBloque(ctx, C, r0, 1, nuevas.map(r => r.map(v => String(v ?? ''))), [0, 3, 4]);
+            const vals = nuevas.map(r => [d.mayores.has(r[0]) ? 0 : '']); if (d.mayores.size) { C.getRange(`I${r0}:I${r0 + nuevas.length - 1}`).values = vals; await ctx.sync() }
+            res.push(`${nuevas.length} cuentas nuevas agregadas al catálogo (clasifícalas)`);
+          }
+        }
+      }
       if (d.catRows && d.catRows.length) {
-        const C = wb.worksheets.getItem('Catalogo'); const prev = C.getRange(`B${T.cat.r0}:P${T.cat.r1}`); prev.load('values'); await ctx.sync();
         const man = {}; if (conservar) prev.values.forEach(r => { if (r[0] !== '' && (r[7] !== '' || r[10] !== '' || r[13] !== '')) man[String(r[0])] = [r[7], r[10], r[13]] });
         C.getRange(`B${T.cat.r0}:G${T.cat.r1}`).clear('Contents'); C.getRange(`I${T.cat.r0}:I${T.cat.r1}`).clear('Contents'); C.getRange(`L${T.cat.r0}:L${T.cat.r1}`).clear('Contents'); C.getRange(`O${T.cat.r0}:O${T.cat.r1}`).clear('Contents'); await ctx.sync();
         const rows = d.catRows.slice(0, 3000).map(r => r.map(v => String(v ?? '')));
@@ -344,8 +362,22 @@ $('bCargar').addEventListener('click', async () => {
         res.push(`catálogo: ${rows.length} cuentas${d.catDeBalanza ? ` (tomado de las balanzas; ${d.mayores.size} marcadas como cuentas de mayor; clasifica el rubro de cada cuenta de detalle)` : ''}`);
       }
       if (d.filasBal.length) {
+        const previas = modo === 'anio' ? [] : Bx.values.filter(r => r[1] !== '' && r[1] !== null && !d.mesesNuevos.has(Number(r[0]))).map(r => [Number(r[0]), String(r[1]), r[2], r[3], r[4], r[5], r[6]]);
+        const signoLibro = String(P9.values[0][0] || 'Naturaleza');
+        if (previas.length && signoLibro !== d.signo) {
+          // Igualar la convención de signos de los meses nuevos a la del libro, usando la naturaleza del catálogo
+          const nat = {}; catPrev.forEach(r => { nat[String(r[0])] = String(r[2] || '').toUpperCase() });
+          let sinNat = 0;
+          d.filasBal.forEach(r => { const n = nat[r[1]]; if (!n) { sinNat++; return } if (n.startsWith('A')) { r[3] = -Number(r[3] || 0); r[6] = -Number(r[6] || 0) } });
+          res.push(`los meses nuevos se ajustaron a la convención de signos del libro (${signoLibro})` + (sinNat ? `; ${sinNat} renglones sin naturaleza en el catálogo: revísalos` : ''));
+          d.signo = signoLibro;
+        }
+        if (modo === 'anio') res.push('modo año completo: se reemplazaron todas las balanzas');
+        const todas = previas.concat(d.filasBal).sort((a, b) => a[0] - b[0]);
+        if (previas.length) res.push(`se conservaron los meses ya cargados: ${[...new Set(previas.map(r => r[0]))].join(', ')}`);
         const B = wb.worksheets.getItem('Balanzas'); B.getRange(`B${T.bal.r0}:H${T.bal.r1}`).clear('Contents'); await ctx.sync();
-        await escribirBloque(ctx, B, T.bal.r0, 1, d.filasBal.slice(0, 10000), [1]);
+        await escribirBloque(ctx, B, T.bal.r0, 1, todas.slice(0, 10000), [1]);
+        d.filasBal = todas;
         wb.worksheets.getItem('Parametros').getRange('C9').values = [[d.signo]];
         res.push(`balanzas: ${new Set(d.filasBal.map(r => r[0])).size} meses, ${d.filasBal.length} renglones (signos: ${d.signo})`);
       }

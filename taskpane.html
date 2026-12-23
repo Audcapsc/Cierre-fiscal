@@ -91,9 +91,12 @@ footer{padding:10px 14px 16px;font-size:11px;color:var(--mut);border-top:1px sol
   <div class="list" id="lista" hidden></div>
   <div class="sum" id="resumen" hidden></div>
   <div id="avisos"></div>
+  <h3>¿Cómo cargas las balanzas?</h3>
+  <label class="row" style="margin:4px 0;flex-wrap:nowrap;align-items:flex-start"><input type="radio" name="modo" value="mes" checked style="width:16px;height:16px;flex:none;margin-top:3px"> <span><b>Mes por mes</b><br><span class="mut">Agrega o actualiza solo los meses que subas; los demás se conservan.</span></span></label>
+  <label class="row" style="margin:4px 0;flex-wrap:nowrap;align-items:flex-start"><input type="radio" name="modo" value="anio" style="width:16px;height:16px;flex:none;margin-top:3px"> <span><b>Año completo</b><br><span class="mut">Borra todas las balanzas del libro y deja solo lo que subas (un archivo con los 12 meses o las 12 balanzas juntas).</span></span></label>
   <label class="row mut" style="margin-top:4px"><input type="checkbox" id="cConserva" checked style="width:auto"> Conservar la clasificación manual del catálogo</label>
   <div class="row"><button class="pri" id="bCargar" disabled>Cargar al libro</button><button id="bLimpiar">Limpiar lista</button></div>
-  <p class="mut">Solo se reemplazan las hojas Catalogo y Balanzas y los meses que traigan los archivos en Nomina y Declaraciones. Tus capturas en las demás hojas no se tocan.</p>
+  <p class="mut">En "Mes por mes" solo se reemplazan los meses que traigan los archivos (balanzas, nómina y declaraciones) y las cuentas nuevas se agregan al catálogo. Tus capturas en las demás hojas no se tocan.</p>
  </section>
 
  <section id="v-inpc" hidden>
