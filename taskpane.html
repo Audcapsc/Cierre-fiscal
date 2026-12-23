@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cierre fiscal</title>
+<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+<style>
+:root{--navy:#1F2A44;--gold:#C9A227;--ink:#1b1d24;--mut:#5f6370;--line:#e2e4ea;--soft:#f4f5f9;--ok:#18794e;--okb:#e6f4ec;--w:#b4232a;--wb:#fdeced;--blue:#1F4FB4}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font:14px/1.45 "Segoe UI",-apple-system,Helvetica,Arial,sans-serif;color:var(--ink);background:#fff}
+header{background:var(--navy);color:#fff;padding:12px 14px 0}
+header h1{font-size:17px;margin:0;font-weight:600}
+header h1 span{color:var(--gold)}
+header p{margin:2px 0 8px;font-size:12px;opacity:.8}
+nav{display:flex;gap:2px;overflow-x:auto}
+nav a{flex:none;color:#fff;opacity:.8;text-decoration:none;padding:7px 9px;font-size:12.5px;border-radius:6px 6px 0 0}
+nav a[aria-current=page]{background:#fff;color:var(--navy);opacity:1;font-weight:600}
+main{padding:14px}
+section[hidden]{display:none}
+h2{font-size:15px;margin:0 0 8px;color:var(--navy)}
+h3{font-size:13px;margin:14px 0 6px;color:var(--navy)}
+p{margin:0 0 10px}
+.mut{color:var(--mut);font-size:12.5px}
+button,.btn{font:inherit;font-size:13.5px;min-height:36px;padding:0 12px;border-radius:6px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+button.pri,.btn.pri{background:var(--navy);border-color:var(--navy);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+input,select,textarea{font:inherit;font-size:13.5px;border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:100%;background:#fff;color:var(--ink)}
+textarea{min-height:90px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.drop{display:block;border:2px dashed #b9bfce;border-radius:10px;padding:16px 10px;text-align:center;color:var(--mut);cursor:pointer}
+.drop.on{border-color:var(--gold);background:#fbf6e6}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.list{border:1px solid var(--line);border-radius:8px;margin:10px 0;overflow:auto;max-height:320px}
+.it{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:6px;align-items:center;padding:7px 9px;border-top:1px solid var(--line);font-size:13px}
+.it:first-child{border-top:0}
+.it b{font-weight:600}.it small{display:block;color:var(--mut);font-size:11.5px;overflow-wrap:anywhere}
+.it select{width:auto;padding:3px 4px;font-size:12px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--ok)}.dot.w{background:var(--w)}.dot.n{background:#b9bfce}
+.msg{padding:8px 10px;border-radius:6px;font-size:13px;margin:8px 0;background:var(--soft)}
+.msg.ok{background:var(--okb);color:var(--ok)}.msg.w{background:var(--wb);color:var(--w)}
+.sum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0}
+.sum div{background:var(--soft);border-radius:6px;padding:7px 9px}.sum b{display:block;font-size:16px;color:var(--navy)}.sum span{font-size:11.5px;color:var(--mut)}
+.grp{border-left:4px solid var(--c);padding:2px 0 2px 10px;margin:12px 0}
+.grp h3{margin:0 0 4px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.grp h3 button{min-height:26px;font-size:11.5px;padding:0 8px}
+.sh{display:block;width:100%;text-align:left;border:0;border-radius:6px;padding:6px 8px;min-height:0;background:transparent}
+.sh:hover{background:var(--soft)}.sh b{display:block;font-size:13px}.sh span{font-size:11.5px;color:var(--mut)}
+.guide{background:var(--soft);border-radius:8px;padding:10px;font-size:12.5px;margin-top:8px}
+.prog{height:6px;background:var(--soft);border-radius:3px;overflow:hidden;margin:8px 0}.prog i{display:block;height:100%;background:var(--gold);width:0;transition:width .2s}
+footer{padding:10px 14px 16px;font-size:11px;color:var(--mut);border-top:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+ <h1>Cierre fiscal <span>2026</span></h1>
+ <p>Personas morales · régimen general</p>
+ <nav id="nav">
+  <a href="#inicio">Inicio</a><a href="#importar">Importar</a><a href="#inpc">INPC</a><a href="#panel">Hojas</a><a href="#revision">Revisión</a><a href="#anterior">Año anterior</a>
+ </nav>
+</header>
+<main>
+ <div id="global"></div>
+
+ <section id="v-inicio">
+  <h2>Plantilla del cliente</h2>
+  <div id="estado" class="msg">Revisando el libro abierto…</div>
+  <div class="row"><button class="pri" id="bNueva">Nueva plantilla</button><a class="btn" id="bDescarga" href="Plantilla%20cierre%20fiscal%202026.xlsx" target="_blank" rel="noopener">Descargar plantilla</a></div>
+  <p class="mut">Abre una plantilla por cliente y guárdala con su nombre. Después usa Importar para cargar sus archivos.</p>
+  <h3>Pasos</h3>
+  <ol class="mut" style="padding-left:18px;margin:0">
+   <li>Nueva plantilla y guárdala como el cliente.</li>
+   <li>Importar: catálogo, balanzas, nómina y acuses (puedes arrastrar el ZIP del SAT).</li>
+   <li>INPC: descárgalo o pégalo una vez.</li>
+   <li>Clasifica en el catálogo las cuentas que falten y captura los datos manuales (coeficiente, activos, pérdidas…).</li>
+   <li>Revisión: deja los cruces en "Correcto".</li>
+  </ol>
+  <h3>Opciones</h3>
+  <div class="row"><button id="bRespaldo">Respaldo del libro</button><button id="bImprimir">Declaración anual</button></div>
+  <div id="opMsg"></div>
+ </section>
+
+ <section id="v-importar" hidden>
+  <h2>Importar archivos del cliente</h2>
+  <label class="drop" id="drop" for="fIn">Arrastra aquí los archivos o haz clic para elegirlos<br><span class="mut">XML de contabilidad electrónica, balanzas en Excel (CONTPAQi, COI, Control 2000 u otro), visor de nómina, acuses PDF o ZIP</span></label>
+  <input class="vh" type="file" id="fIn" multiple accept=".xml,.xlsx,.xls,.xlsm,.csv,.pdf,.zip">
+  <div class="prog" id="prog" hidden><i></i></div>
+  <div id="iMsg"></div>
+  <div class="list" id="lista" hidden></div>
+  <div class="sum" id="resumen" hidden></div>
+  <div id="avisos"></div>
+  <label class="row mut" style="margin-top:4px"><input type="checkbox" id="cConserva" checked style="width:auto"> Conservar la clasificación manual del catálogo</label>
+  <div class="row"><button class="pri" id="bCargar" disabled>Cargar al libro</button><button id="bLimpiar">Limpiar lista</button></div>
+  <p class="mut">Solo se reemplazan las hojas Catalogo y Balanzas y los meses que traigan los archivos en Nomina y Declaraciones. Tus capturas en las demás hojas no se tocan.</p>
+ </section>
+
+ <section id="v-inpc" hidden>
+  <h2>INPC</h2>
+  <p class="mut">El INPC se usa para actualizar pérdidas, deducción de inversiones, CUFIN, CUCA y recargos.</p>
+  <h3>Descargar del INEGI</h3>
+  <label class="mut">Token del INEGI (gratuito, sección para desarrolladores del Banco de Información Económica)<input id="tok" autocomplete="off"></label>
+  <label class="mut" style="display:block;margin-top:6px">Indicador del INPC general<input id="ind" value="628194"></label>
+  <div class="row"><button class="pri" id="bInegi">Descargar y cargar</button></div>
+  <h3>O pega la serie</h3>
+  <textarea id="txInpc" placeholder="2026/01	140.405&#10;2026/02	140.871&#10;(año/mes y valor, una línea por mes)"></textarea>
+  <div class="row"><button id="bPegar">Cargar INPC pegado</button></div>
+  <div id="inpcMsg"></div>
+  <p class="mut">[PENDIENTE DE VERIFICACIÓN] Confirma el número de indicador del INPC general en el catálogo del INEGI.</p>
+ </section>
+
+ <section id="v-panel" hidden>
+  <h2>Hojas de la plantilla</h2>
+  <div class="row"><button id="bTodas">Mostrar todas</button></div>
+  <div id="grupos"></div>
+  <div id="guia"></div>
+ </section>
+
+ <section id="v-revision" hidden>
+  <h2>Revisión de cruces</h2>
+  <div class="row"><button class="pri" id="bRevisar">Revisar ahora</button><button id="bIrCruces">Ir a la hoja Cruces</button></div>
+  <div id="rev"></div>
+ </section>
+
+ <section id="v-anterior" hidden>
+  <h2>Traer el trabajo del año anterior</h2>
+  <p class="mut">Elige el libro de cierre del ejercicio anterior del mismo cliente. Se copian a este libro: datos del contribuyente, catálogo y su clasificación, activos fijos con su deducción acumulada, pérdidas por amortizar, coeficiente de utilidad, PTU por pagar, saldo a favor de IVA, CUFIN, CUCA, INPC y parámetros.</p>
+  <label class="btn pri" for="fAnt">Elegir libro del año anterior</label><input class="vh" type="file" id="fAnt" accept=".xlsx,.xlsm">
+  <div id="antMsg"></div>
+ </section>
+</main>
+<footer>Los archivos se procesan en esta computadora; no se envían a ningún servidor. Herramienta de apoyo: revisa siempre los resultados.</footer>
+
+<script src="lib/xlsx.full.min.js"></script>
+<script src="lib/jszip.min.js"></script>
+<script src="taskpane.js"></script>
+</body>
+</html>

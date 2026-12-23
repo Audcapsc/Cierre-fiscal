@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cierre fiscal — complemento de Excel</title>
+<style>
+:root{--navy:#1F2A44;--gold:#C9A227;--ink:#1b1d24;--mut:#5f6370;--line:#e2e4ea;--soft:#f4f5f9}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.55 "Segoe UI",-apple-system,Helvetica,Arial,sans-serif;color:var(--ink)}
+header{background:var(--navy);color:#fff;padding:40px 0 34px}
+.w{max-width:900px;margin:0 auto;padding:0 20px}
+h1{font-size:clamp(30px,5vw,44px);margin:0;line-height:1.1}h1 span{color:var(--gold)}
+header p{max-width:60ch;opacity:.9}
+h2{color:var(--navy);margin:34px 0 10px;font-size:24px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:8px;background:var(--gold);color:var(--navy);font-weight:700;text-decoration:none;border:0;font-size:16px;cursor:pointer;margin:6px 8px 6px 0}
+.btn.s{background:#fff;color:var(--navy);border:1px solid var(--line)}
+ol li{margin:6px 0}code{background:var(--soft);padding:2px 6px;border-radius:4px;overflow-wrap:anywhere}
+.box{background:var(--soft);border-radius:10px;padding:14px 18px;margin:12px 0}
+small{color:var(--mut)}
+</style>
+</head>
+<body>
+<header><div class="w">
+ <h1>Cierre fiscal <span>2026</span></h1>
+ <p>Complemento de Excel para personas morales del régimen general: importa catálogo, balanzas (XML de contabilidad electrónica, CONTPAQi, COI, Control 2000), visor de nómina y acuses de declaraciones a la plantilla de cierre, y revisa los cruces. Funciona en Excel para Mac, Windows y Excel en la web.</p>
+ <button class="btn" id="bMan">Descargar archivo de instalación (manifest.xml)</button>
+ <a class="btn s" href="Plantilla%20cierre%20fiscal%202026.xlsx" style="background:#fff">Descargar plantilla</a>
+ <p><small style="color:#c9cfe0" id="base"></small></p>
+</div></header>
+<main class="w">
+ <h2>Instalar en Excel para Mac</h2>
+ <ol>
+  <li>Descarga el archivo de instalación con el botón de arriba.</li>
+  <li>En Finder elige <b>Ir › Ir a la carpeta…</b> y pega: <code>~/Library/Containers/com.microsoft.Excel/Data/Documents/wef</code><br><small>Si la carpeta <code>wef</code> no existe, créala dentro de <code>Documents</code>.</small></li>
+  <li>Copia ahí <code>manifest.xml</code>.</li>
+  <li>Cierra Excel por completo y vuelve a abrirlo.</li>
+  <li>En la pestaña <b>Inicio</b> elige <b>Complementos</b> (o <b>Insertar › Mis complementos</b>) y, en la sección de complementos de desarrollador, abre <b>Cierre fiscal</b>. Aparecerá la pestaña <b>Cierre fiscal</b>.</li>
+ </ol>
+ <h2>Instalar en Excel para Windows</h2>
+ <ol>
+  <li>Crea una carpeta compartida en tu red (por ejemplo <code>\\SERVIDOR\Complementos</code>) y copia ahí <code>manifest.xml</code>.</li>
+  <li>En Excel: <b>Archivo › Opciones › Centro de confianza › Configuración del Centro de confianza › Catálogos de complementos de confianza</b>. Agrega la ruta de la carpeta, marca <b>Mostrar en el menú</b> y acepta.</li>
+  <li>Reinicia Excel. En <b>Inicio › Complementos › Más complementos › Carpeta compartida</b> elige <b>Cierre fiscal</b>.</li>
+ </ol>
+ <h2>Excel en la web</h2>
+ <ol><li>Abre un libro en Excel para la web, ve a <b>Inicio › Complementos › Más complementos › Mis complementos › Cargar mi complemento</b> y sube <code>manifest.xml</code>.</li></ol>
+ <div class="box"><b>Para todo el despacho:</b> si usan Microsoft 365, el administrador puede publicarlo para todos desde el Centro de administración de Microsoft 365 › Configuración › Aplicaciones integradas › Cargar aplicaciones personalizadas, subiendo este mismo <code>manifest.xml</code>. Así aparece en Mac, Windows y web sin pasos en cada equipo.</div>
+ <h2>Privacidad</h2>
+ <p>Los archivos de tus clientes se procesan dentro de Excel en tu computadora; este sitio solo entrega el código del complemento y no recibe información.</p>
+</main>
+<script>
+(function(){
+ const base = location.href.replace(/[#?].*$/,'').replace(/[^\/]*$/,'');
+ document.getElementById('base').textContent = 'Dirección del complemento: ' + base;
+ const btns = [['Inicio','inicio','Plantilla, respaldo e impresión'],['Importar','importar','Catálogo, balanzas, nómina y acuses'],['INPC','inpc','Descargar o pegar el INPC'],['Hojas','panel','Panel de navegación por grupos'],['Año anterior','anterior','Traer el trabajo del ejercicio anterior'],['Revisión','revision','Cruces y controles']];
+ const grupos = [['Plantilla',[0]],['Importar',[1,2]],['Herramientas',[3,4]],['Revisión',[5]]];
+ const x = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+ function manifest(){
+  const icon = `<Icon><bt:Image size="16" resid="Icon.16"/><bt:Image size="32" resid="Icon.32"/><bt:Image size="80" resid="Icon.80"/></Icon>`;
+  const groups = grupos.map(([g,idx],gi)=>`
+            <Group id="grp${gi}">
+              <Label resid="G${gi}.Label"/>
+              ${icon}${idx.map(i=>`
+              <Control xsi:type="Button" id="btn${i}">
+                <Label resid="B${i}.Label"/>
+                <Supertip><Title resid="B${i}.Label"/><Description resid="B${i}.Tip"/></Supertip>
+                ${icon}
+                <Action xsi:type="ShowTaskpane"><TaskpaneId>CierreFiscalPanel</TaskpaneId><SourceLocation resid="B${i}.Url"/></Action>
+              </Control>`).join('')}
+            </Group>`).join('');
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0" xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="TaskPaneApp">
+  <Id>91518b98-720d-479e-805a-35a41e262497</Id>
+  <Version>1.0.0.0</Version>
+  <ProviderName>AUDCAP</ProviderName>
+  <DefaultLocale>es-MX</DefaultLocale>
+  <DisplayName DefaultValue="Cierre fiscal"/>
+  <Description DefaultValue="Importa catálogo, balanzas, nómina y acuses a la plantilla de cierre fiscal y revisa los cruces."/>
+  <IconUrl DefaultValue="${base}assets/icon-32.png"/>
+  <HighResolutionIconUrl DefaultValue="${base}assets/icon-64.png"/>
+  <SupportUrl DefaultValue="${base}"/>
+  <AppDomains><AppDomain>${new URL(base).origin}</AppDomain></AppDomains>
+  <Hosts><Host Name="Workbook"/></Hosts>
+  <Requirements><Sets DefaultMinVersion="1.1"><Set Name="ExcelApi" MinVersion="1.7"/></Sets></Requirements>
+  <DefaultSettings><SourceLocation DefaultValue="${base}taskpane.html"/></DefaultSettings>
+  <Permissions>ReadWriteDocument</Permissions>
+  <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
+    <Hosts>
+      <Host xsi:type="Workbook">
+        <DesktopFormFactor>
+          <GetStarted>
+            <Title resid="GS.Title"/>
+            <Description resid="GS.Desc"/>
+            <LearnMoreUrl resid="GS.Url"/>
+          </GetStarted>
+          <FunctionFile resid="Commands.Url"/>
+          <ExtensionPoint xsi:type="PrimaryCommandSurface">
+            <CustomTab id="TabCierreFiscal">${groups}
+              <Label resid="Tab.Label"/>
+            </CustomTab>
+          </ExtensionPoint>
+        </DesktopFormFactor>
+      </Host>
+    </Hosts>
+    <Resources>
+      <bt:Images>
+        <bt:Image id="Icon.16" DefaultValue="${base}assets/icon-16.png"/>
+        <bt:Image id="Icon.32" DefaultValue="${base}assets/icon-32.png"/>
+        <bt:Image id="Icon.80" DefaultValue="${base}assets/icon-80.png"/>
+      </bt:Images>
+      <bt:Urls>
+        <bt:Url id="GS.Url" DefaultValue="${base}"/>
+        <bt:Url id="Commands.Url" DefaultValue="${base}commands.html"/>
+${btns.map((b,i)=>`        <bt:Url id="B${i}.Url" DefaultValue="${base}taskpane.html#${b[1]}"/>`).join('\n')}
+      </bt:Urls>
+      <bt:ShortStrings>
+        <bt:String id="GS.Title" DefaultValue="Cierre fiscal listo"/>
+        <bt:String id="Tab.Label" DefaultValue="Cierre fiscal"/>
+${grupos.map((g,i)=>`        <bt:String id="G${i}.Label" DefaultValue="${x(g[0])}"/>`).join('\n')}
+${btns.map((b,i)=>`        <bt:String id="B${i}.Label" DefaultValue="${x(b[0])}"/>`).join('\n')}
+      </bt:ShortStrings>
+      <bt:LongStrings>
+        <bt:String id="GS.Desc" DefaultValue="Abre la pestaña Cierre fiscal para importar los archivos del cliente."/>
+${btns.map((b,i)=>`        <bt:String id="B${i}.Tip" DefaultValue="${x(b[2])}"/>`).join('\n')}
+      </bt:LongStrings>
+    </Resources>
+  </VersionOverrides>
+</OfficeApp>
+`;
+ }
+ window.generarManifest = manifest;
+ document.getElementById('bMan').addEventListener('click', ()=>{
+  if (!/^https:/.test(base)) { alert('El complemento debe publicarse en una dirección https (por ejemplo GitHub Pages).'); }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([manifest()], {type:'application/xml'})); a.download = 'manifest.xml'; document.body.appendChild(a); a.click(); a.remove();
+ });
+})();
+</script>
+</body>
+</html>
